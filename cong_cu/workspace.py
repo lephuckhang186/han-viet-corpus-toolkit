@@ -5,7 +5,7 @@ from pathlib import Path
 import hashlib
 import json
 
-from ten_file import CAC_BAN, MA_DE_TAI, OUTPUT_ROOT, THANH_VIEN, ten_tac_pham, ten_vung
+from ten_file import CAC_BAN, MA_DE_TAI, OUTPUT_ROOT, ten_tac_pham, ten_vung
 from .models import Book, Box, Source, validate_assignment, validate_work
 from . import history, pdf_ops, text_ops
 from .region_actions import RegionActions
@@ -24,10 +24,15 @@ class Workspace:
 
     def manifest(self) -> dict:
         return read_json(self.manifest_path, {
-            "schema": 1, "book": self.book.code, "member": THANH_VIEN,
+            "schema": 1, "book": self.book.code,
             "topic": MA_DE_TAI, "status": "draft_regions_not_aligned",
             "records": [], "artifacts": {}, "absent": [],
         })
+
+    def work_stem(self, manifest, work, kind, version):
+        member = manifest.get("member")
+        legacy_member = f"TV{member:02d}" if isinstance(member, int) else member
+        return ten_tac_pham(self.book.code, work, kind, version, member=legacy_member)
 
     def prepare(self) -> dict:
         """Sao lưu đầy đủ nguồn, kiểm tra hash; không OCR/cắt hàng loạt."""
@@ -157,7 +162,7 @@ class Workspace:
             import re
             match = re.fullmatch(r"bai(\d+)", work)
             if not match or not self.book.work_range[0] <= int(match[1]) <= self.book.work_range[1]:
-                raise ValueError("Mã bài TXT ngoài phạm vi TV2 của sách này.")
+                raise ValueError("Mã bài TXT ngoài phạm vi đã cấu hình cho sách này.")
         if line_start is not None and line_end is not None:
             raw, selection = text_ops.select_lines(path, line_start, line_end)
         elif char_start is not None and char_end is not None:
@@ -201,7 +206,7 @@ class Workspace:
             record["fingerprint"] = fingerprint
             record["id"] = fingerprint
             record["saved_at"] = datetime.now(timezone.utc).isoformat()
-            stem = ten_tac_pham(self.book.code, record["work"], record["kind"], record["version"])
+            stem = self.work_stem(manifest, record["work"], record["kind"], record["version"])
             folder = self.variant_folder(record["kind"])
             piece_stem = ten_vung(record["sequence"], record["page"])
             image_path = folder / stem / f"{piece_stem}.png"

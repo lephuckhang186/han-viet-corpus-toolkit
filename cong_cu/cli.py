@@ -20,6 +20,7 @@ def parser_for(book):
     actions.add_argument("--plan", type=Path, help="CSV các vùng đã chọn; mặc định chỉ xem trước.")
     actions.add_argument("--mark-absent", choices=CAC_BAN, help="Ghi rõ một bản văn không có trong nguồn.")
     actions.add_argument("--summary", action="store_true", help="Xem đủ/thiếu bốn bản văn của tác phẩm.")
+    parser.add_argument("--output-root", type=Path, help="Gốc chứa các thư mục sản phẩm theo sách.")
     parser.add_argument("--source", default=book.sources[0].key, choices=[s.key for s in book.sources])
     parser.add_argument("--work", default=book.first_work, help="Mã tác phẩm, ví dụ bai0131. Giữ cùng mã khi qua trang.")
     parser.add_argument("--kind", choices=CAC_BAN, default="han")
@@ -78,7 +79,7 @@ def run(book, argv=None):
             stream.reconfigure(encoding="utf-8")
     parser = parser_for(book)
     args = parser.parse_args(argv)
-    workspace = Workspace(book)
+    workspace = Workspace(book, args.output_root)
     try:
         if args.info:
             print(book.title, "\n", book.note)
@@ -90,6 +91,8 @@ def run(book, argv=None):
             print(f"Đã tạo {workspace.root}\nĐã kiểm tra {len(sources)} bản sao nguồn.")
             return
         if args.check:
+            if not workspace.manifest_path.is_file():
+                raise FileNotFoundError(f"Chưa có manifest: {workspace.manifest_path}")
             result = workspace.check()
             print(json.dumps(result, ensure_ascii=False, indent=2))
             if not result["ok"]:

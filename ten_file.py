@@ -1,11 +1,11 @@
 """Tên và đường dẫn dùng chung. Không đặt thuật toán cắt trong file này."""
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 MA_DE_TAI = "CV06"  # Đổi thành mã đăng ký thật của nhóm khi đã xác nhận.
-THANH_VIEN = 2
-OUTPUT_ROOT = ROOT / "san_pham" / f"TV{THANH_VIEN:02d}"
+OUTPUT_ROOT = ROOT / "san_pham"
 DPI = 300
 
 TEN_NGUON = {
@@ -24,8 +24,25 @@ CAC_BAN = {
 }
 
 
-def ten_tac_pham(ma_sach: str, tac_pham: str, ban: str, phien_ban: int) -> str:
-    return f"{ma_sach}_TV{THANH_VIEN:02d}_{tac_pham}_{ban}_v{phien_ban:02d}"
+MA_SACH_PATTERN = r"[A-Za-z][A-Za-z0-9_-]{0,79}"
+MA_BAI_PATTERN = r"[a-z][a-z0-9_-]{0,79}"
+
+
+def ten_tac_pham(ma_sach: str, tac_pham: str, ban: str, phien_ban: int, *, member=None) -> str:
+    parts = (ma_sach, member, tac_pham, ban, f"v{phien_ban:02d}")
+    return "_".join(part for part in parts if part)
+
+
+def doc_ten_tac_pham(stem: str, ma_sach: str):
+    """Đọc tên hiện hành và tên cũ có mã thành viên, theo mã sách đã chọn."""
+    kinds = "|".join(CAC_BAN)
+    match = re.fullmatch(
+        rf"{re.escape(ma_sach)}_(?:(TV\d{{2}})_)?({MA_BAI_PATTERN})_({kinds})_v(\d+)", stem
+    )
+    if match is None:
+        return None
+    member, work, kind, version = match.groups()
+    return member, work, kind, int(version)
 
 
 def ten_vung(thu_tu: int, trang: int | None) -> str:

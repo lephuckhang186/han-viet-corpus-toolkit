@@ -4,7 +4,7 @@ from pathlib import Path
 import copy
 import hashlib
 
-from ten_file import CAC_BAN, ten_tac_pham, ten_vung
+from ten_file import CAC_BAN, ten_vung
 from .models import Box, validate_assignment
 from .storage import read_json, workspace_lock
 from . import history, pdf_ops, text_ops
@@ -80,7 +80,7 @@ class RegionActions:
     def _rebuild_text(self, manifest, old, changes, replacement_text):
         w = self.workspace
         parts = w._current_parts(manifest, old["work"], old["kind"], old["version"])
-        stem = ten_tac_pham(w.book.code, old["work"], old["kind"], old["version"])
+        stem = w.work_stem(manifest, old["work"], old["kind"], old["version"])
         merged = w.variant_folder(old["kind"]) / f"{stem}_trich_xuat_tho.txt"
         relative = merged.relative_to(w.root).as_posix()
         if parts and old["mode"] != "pdf_image":
@@ -129,7 +129,7 @@ class RegionActions:
                 replacement["fingerprint"] = w.region_fingerprint(replacement)
                 if any(region_id(r) != token and r["fingerprint"] == replacement["fingerprint"] for r in manifest["records"]):
                     raise ValueError("Vùng thay thế trùng hoàn toàn một vùng khác đã lưu.")
-                stem = ten_tac_pham(w.book.code, old["work"], old["kind"], old["version"])
+                stem = w.work_stem(manifest, old["work"], old["kind"], old["version"])
                 piece = ten_vung(old["sequence"], replacement.get("page"))
                 replacement["files"] = []
                 if png is not None:

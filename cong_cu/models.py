@@ -64,8 +64,8 @@ def validate_assignment(book: Book, work: str, source: Source, page: int, allow_
     if allow_outside:
         return
     if not source.contains(page):
-        raise ValueError("Trang ngoài phạm vi TV2. Chỉ tra cứu bổ sung khi bật --allow-outside-scope.")
+        raise ValueError("Trang ngoài phạm vi đã cấu hình. Chỉ tra cứu bổ sung khi bật --allow-outside-scope.")
     if book.work_range:
         match = re.fullmatch(r"bai(\d+)", work)
         if not match or not book.work_range[0] <= int(match[1]) <= book.work_range[1]:
-            raise ValueError(f"TV2 nhận bài {book.work_range[0]}–{book.work_range[1]} của sách này.")
+            raise ValueError(f"Phạm vi của sách này là bài {book.work_range[0]}–{book.work_range[1]}.")

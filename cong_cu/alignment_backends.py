@@ -193,6 +193,25 @@ def clc_response(payload, han, nghia):
     return links
 
 
+def clc_partial_response(payload, han, nghia):
+    """Keep exact, ordered source spans and report rejected response rows for review."""
+    links, rejected = [], []
+    next_han = next_vi = 0
+    for index, row in enumerate(clc_result(payload), 1):
+        try:
+            if not isinstance(row, dict):
+                raise ValueError("CLC trả về liên kết sai cấu trúc.")
+            first_han, end_han = clc_span(row, "han", "han_text", han, next_han)
+            first_vi, end_vi = clc_span(row, "vi", "vietnamese_text", nghia, next_vi)
+        except ValueError as error:
+            rejected.append({"row": index, "reason": str(error), **getattr(error, "details", {})})
+            continue
+        links.append({"han_ids": [u["id"] for u in han[first_han:end_han]],
+                      "nghia_ids": [u["id"] for u in nghia[first_vi:end_vi]]})
+        next_han, next_vi = end_han, end_vi
+    return links, rejected
+
+
 def reserve_clc_request():
     """Check the rolling quotas against requests sent from this workspace."""
     try:
@@ -255,18 +274,24 @@ def request_clc(body):
         raise ValueError("CLC trả về nội dung ngoài định dạng JSON.") from None
 
 
-def align_clc(han, nghia, *, response_path=None):
+class CLCCacheMiss(ValueError):
+    """No saved response belongs to this CLC request."""
+
+
+def align_clc(han, nghia, *, response_path=None, offline=False):
     body = clc_request(han, nghia)
-    if response_path is None:
+    if response_path is None and not offline:
         return clc_response(request_clc(body), han, nghia)
 
     request_id = hashlib.sha256(json.dumps([CLC_ALIGNMENT_URL, body], sort_keys=True).encode("utf-8")).hexdigest()
     try:
-        cached = read_json(response_path, None)
+        cached = read_json(response_path, None) if response_path is not None else None
     except (FileNotFoundError, UnicodeError, json.JSONDecodeError):
         cached = None
     if isinstance(cached, dict) and cached.get("request_sha256") == request_id:
         return clc_response(cached.get("response"), han, nghia)
+    if offline:
+        raise CLCCacheMiss("Không có phản hồi CLC đã lưu khớp request hiện tại.")
 
     result = clc_result(request_clc(body))
     payload = {"is_success": True, "code": "000000", "data": {"result": result}}
@@ -275,7 +300,7 @@ def align_clc(han, nghia, *, response_path=None):
 
 
 @lru_cache(maxsize=1)
-def load_embedding_model(cache_dir):
+def load_embedding_model(cache_dir, *, offline=False):
     for name in ("bertalign", "vecalign"):
         checkout = cache_dir.parent / name
         if checkout.is_dir() and str(checkout) not in sys.path:
@@ -291,6 +316,8 @@ def load_embedding_model(cache_dir):
     except LocalEntryNotFoundError:
         snapshot = None
     if snapshot is None or not all((snapshot / file).is_file() for file in EMBEDDING_FILES):
+        if offline:
+            raise FileNotFoundError("Thiếu model dóng hàng trong cache cục bộ.")
         snapshot = Path(snapshot_download(EMBEDDING_MODEL, allow_patterns=EMBEDDING_FILES, **options))
     return SentenceTransformer(
         str(snapshot), device="cpu", backend="onnx", local_files_only=True, token=False,

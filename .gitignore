@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
+.ipynb_checkpoints/
 *.pyc
 .test-tmp/
 san_pham/
@@ -10,4 +11,6 @@ text_tho/
 .env.*
 !.env.example
 /plans
-/tests
+/guideline
+!/guideline/phancong.md
+/Tools
