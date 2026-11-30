@@ -78,7 +78,8 @@ def show_sources(book_root, book, member, work, keyword):
 def run_book_cell(project, book, work, *, member=None, genre="prose", titles=None,
                   section=None, ranges=None, mode="nhap", keyword="", preview=True,
                   semantic=False, boundaries=None, allow_clc=None, sentence_rows=None,
-                  output_root=None, keep_han_lines=None, require_section_ranges=None, tooling=None):
+                  output_root=None, keep_han_lines=None, require_section_ranges=None, tooling=None,
+                  allow_bertalign=False, bertalign_model=None):
     if mode not in MODES:
         raise ValueError(f"CHE_DO cần thuộc {sorted(MODES)}.")
     if mode in {"ranh_gioi", "tach", "kiem_tra"} and not semantic:
@@ -108,6 +109,7 @@ def run_book_cell(project, book, work, *, member=None, genre="prose", titles=Non
                               sentence_rows=sentence_rows, boundary_only=mode == "ranh_gioi",
                               output_root=output_root, keep_han_lines=keep_han_lines,
                               require_section_ranges=require_section_ranges, tooling=tooling,
+                              allow_bertalign=allow_bertalign, bertalign_model=bertalign_model,
                               **settings)
     if mode in {"tach", "ranh_gioi"}:
         show_units(alignment, preview)
@@ -129,7 +131,8 @@ def run_book_cell(project, book, work, *, member=None, genre="prose", titles=Non
 
 
 def run_book_batch(project, book, selections, *, member=None, mode="nhap", keyword="",
-                   semantic=False, allow_clc=None, sentence_rows=None, output_root=None, tooling=None):
+                   semantic=False, allow_clc=None, sentence_rows=None, output_root=None, tooling=None,
+                   allow_bertalign=False, bertalign_model=None):
     """Run each configured selection in order using the single-work workflow."""
     labels = ["_".join(filter(None, (item["work"], item.get("section")))) for item in selections]
     if not labels or len(labels) != len(set(labels)):
@@ -142,7 +145,8 @@ def run_book_batch(project, book, selections, *, member=None, mode="nhap", keywo
         print(f"\n[{index}/{len(labels)}] {label}", flush=True)
         try:
             options = {"semantic": semantic, "allow_clc": allow_clc, "sentence_rows": sentence_rows,
-                       "tooling": tooling}
+                       "tooling": tooling, "allow_bertalign": allow_bertalign,
+                       "bertalign_model": bertalign_model}
             options.update(selection)
             results[label] = run_book_cell(project, book, **options, member=member,
                                            mode=mode, keyword=keyword, preview=False,

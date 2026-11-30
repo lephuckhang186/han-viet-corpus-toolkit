@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ten_file import MA_BAI_PATTERN, MA_SACH_PATTERN, doc_ten_tac_pham
 from .alignment_backends import CLCCacheMiss, CLCTextMismatch, align_clc, clc_request, run_lab
+from .bertalign_notebook import DEFAULT_MODEL, align_bertalign
 from .alignment_units import GENRES, HAN_END, boundary_warnings, phonetic_cuts, reviewed_spans, sentence_spans
 from .sentence_alignment import boundary_prompt, checked_result, missing_boundaries, sentence_issues
 # from .alignment_backends import align_bert, align_vecalign, load_embedding_model
@@ -559,7 +560,8 @@ def propose_meaning(han, nghia, response_path, previous_cache, *, allow_clc):
 def run_alignment(project, book, work, *, member=None, genre="poetry", titles=None,
                   section=None, ranges=None, export=False, semantic=False, boundaries=None,
                   segment_only=False, allow_clc=None, sentence_rows=None, boundary_only=False,
-                  output_root=None, keep_han_lines=None, require_section_ranges=None, tooling=None):
+                  output_root=None, keep_han_lines=None, require_section_ranges=None, tooling=None,
+                  allow_bertalign=False, bertalign_model=None):
     project = Path(project).resolve()
     titles = titles or {}
     root, work_id, units, sources, fingerprint = load_work(
@@ -713,8 +715,22 @@ def run_alignment(project, book, work, *, member=None, genre="poetry", titles=No
             if candidate:
                 meaning["CLC"] = candidate
             status["CLC"] = f"{len(candidate)} nhóm Hán–nghĩa đề xuất."
+        if not meaning and allow_bertalign:
+            try:
+                candidate, needs_review = align_bertalign(
+                    han, nghia, model_name=bertalign_model or DEFAULT_MODEL,
+                    single_han=sentence_rows)
+                candidate = validate_links(candidate, han, nghia, "nghia")
+            except (ImportError, OSError, RuntimeError, ValueError) as error:
+                status["Bertalign"] = f"Chưa có kết quả: {error}"
+            else:
+                report["bertalign_needs_review"] = needs_review
+                if candidate:
+                    meaning["Bertalign"] = candidate
+                status["Bertalign"] = (f"{len(candidate)} nhóm Hán–nghĩa đề xuất; "
+                                        f"{len(needs_review)} nhóm cần rà thủ công.")
         if meaning:
-            chosen = "CLC"
+            chosen = next(iter(meaning))
             links["nghia"] = meaning[chosen]
             status["nghia"] = f"Đề xuất từ {chosen}. Cần duyệt nội dung."
         else:

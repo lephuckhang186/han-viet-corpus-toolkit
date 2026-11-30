@@ -1,0 +1,2 @@
+# Optional dependency for Hán–dịch nghĩa alignment when CLC is unavailable.
+bertalign==2.0.1
