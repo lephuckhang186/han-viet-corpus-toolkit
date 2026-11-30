@@ -1,6 +1,16 @@
-# Notebook Hán–Việt
+# Notebooks
 
-1. [han_nom_demo.ipynb](han_nom_demo.ipynb) thử ảnh, chiều đọc, kích thước, OCR, quy tắc ký tự và ranh giới câu.
-2. [han_nom.ipynb](han_nom.ipynb) dùng cấu hình đã chọn để chạy từ chuẩn bị nguồn đến xuất bảng đã duyệt.
+Run the notebooks in this order:
 
-Xem [cách cài đặt, cấu trúc dữ liệu và các bước chạy](../README.md).
+1. [`han_viet_pipeline_demo.ipynb`](han_viet_pipeline_demo.ipynb) tests OCR
+   parameters, reading order, character rules, and sentence boundaries on a small
+   sample.
+2. [`han_viet_pipeline.ipynb`](han_viet_pipeline.ipynb) runs the production workflow
+   from source preparation to approved alignment export.
+
+Every action that writes data or loads a large model has an explicit switch. Keep all
+switches disabled in the committed notebook and enable only the current stage in a
+working copy.
+
+See the [project README](../README.md) for setup, architecture, output structure, and
+verification commands.

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hanviet-corpus-pipeline"
+version = "1.0.0"
+description = "Traceable OCR, cleaning, and sentence alignment for historical Han-Viet corpora"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "pypdfium2==5.14.0",
+  "Pillow==13.0.0",
+]
+
+[project.optional-dependencies]
+notebooks = ["notebook", "pandas", "xlsxwriter", "tqdm"]
+alignment = ["bertalign==2.0.1"]
+
+[tool.setuptools.packages.find]
+include = ["hanviet_pipeline*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["notebooks"]

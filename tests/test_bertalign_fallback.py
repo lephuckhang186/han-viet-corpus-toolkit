@@ -4,8 +4,8 @@ import uuid
 from pathlib import Path
 from unittest.mock import patch
 
-from cong_cu import dong_hang
-from cong_cu.bertalign_notebook import links_from_bertalign
+from hanviet_pipeline.alignment import service as dong_hang
+from hanviet_pipeline.alignment.bertalign import links_from_bertalign
 
 
 PROJECT = Path(__file__).resolve().parents[1]
